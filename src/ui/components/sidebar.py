@@ -81,11 +81,11 @@ class StatCard(QWidget):
         layout.addWidget(label_widget)
 
         # Value
-        value_widget = QLabel(value)
+        self.value_label = QLabel(value)
         font = QFont(Typography.family_mono, 18, Typography.weight_semibold)
-        value_widget.setFont(font)
-        value_widget.setStyleSheet(f"color: {colors().accent_primary};")
-        layout.addWidget(value_widget)
+        self.value_label.setFont(font)
+        self.value_label.setStyleSheet(f"color: {colors().accent_primary};")
+        layout.addWidget(self.value_label)
 
         # Subtext (optional)
         if subtext:
@@ -96,6 +96,10 @@ class StatCard(QWidget):
 
         # Card styling
         self.setStyleSheet(StylesheetGenerator.card())
+
+    def set_value(self, text: str) -> None:
+        """Update the value display."""
+        self.value_label.setText(text)
 
 
 class Sidebar(QWidget):
@@ -199,5 +203,7 @@ class Sidebar(QWidget):
 
     def update_stats(self, total_files: int, total_size: int, dirs: int) -> None:
         """Update quick stats display."""
-        self.stat_total_files.findChild(QLabel, None)  # TODO: Better way to update
-        # For now, just update the values in the stat cards
+        from ..utils.file_utils import format_size
+        self.stat_total_files.set_value(f"{total_files:,}")
+        self.stat_total_size.set_value(format_size(total_size))
+        self.stat_dirs.set_value(f"{dirs:,}")

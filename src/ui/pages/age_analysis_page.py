@@ -29,44 +29,57 @@ class AgeAnalysisPage(BasePage):
         """Override to add content."""
         super()._init_ui()
 
-        # Age categories
+        # Placeholder categories (will be replaced with real data)
         categories = [
             {
-                "name": "Recent (< 30 days)",
                 "emoji": "🟢",
+                "name": "Recent (< 30 days)",
                 "count": 2847,
                 "size": "125.3 GB",
                 "files": ["project.zip", "document.pdf", "video.mp4"]
             },
             {
-                "name": "Active (30-90 days)",
                 "emoji": "🟡",
+                "name": "Active (30-90 days)",
                 "count": 1245,
                 "size": "89.2 GB",
                 "files": ["archive.tar.gz", "backup.iso", "data.db"]
             },
             {
-                "name": "Stale (90-180 days)",
                 "emoji": "🟠",
+                "name": "Stale (90-180 days)",
                 "count": 542,
                 "size": "78.6 GB",
                 "files": ["old_project.zip", "previous_backup.iso"]
             },
             {
-                "name": "Archive (180-365 days)",
                 "emoji": "🔴",
+                "name": "Archive (180-365 days)",
                 "count": 234,
                 "size": "156.2 GB",
                 "files": ["legacy_data.tar.gz", "2023_archive.zip"]
             },
             {
-                "name": "Old (> 1 year)",
                 "emoji": "⚫",
+                "name": "Old (> 1 year)",
                 "count": 89,
                 "size": "38.1 GB",
                 "files": ["2020_backup.iso", "historical_data.db"]
             },
         ]
+
+        self._rebuild_categories(categories)
+
+    def _rebuild_categories(self, categories: list) -> None:
+        """Rebuild category display."""
+        # Clear existing categories
+        while self.content_layout.count():
+            item = self.content_layout.takeAt(0)
+            if item.layout():
+                for i in reversed(range(item.layout().count())):
+                    widget = item.layout().itemAt(i).widget()
+                    if widget:
+                        widget.deleteLater()
 
         for category in categories:
             self._add_category_widget(category)
@@ -118,3 +131,45 @@ class AgeAnalysisPage(BasePage):
             cat_layout.addLayout(file_layout)
 
         self.content_layout.addLayout(cat_layout, 0)
+
+    def update_files(self, files: list) -> None:
+        """Update page with real file data from scan."""
+        categories = self._categorize_files(files)
+        self._rebuild_categories(categories)
+
+    def _categorize_files(self, files: list) -> list:
+        """Categorize files by modification date."""
+        from datetime import datetime, timedelta
+        from ..utils.file_utils import format_size
+
+        now = datetime.now()
+        buckets = [
+            ("🟢", "Recent (< 30 days)", timedelta(days=30)),
+            ("🟡", "Active (30-90 days)", timedelta(days=90)),
+            ("🟠", "Stale (90-180 days)", timedelta(days=180)),
+            ("🔴", "Archive (180-365 days)", timedelta(days=365)),
+            ("⚫", "Old (> 1 year)", None),
+        ]
+
+        result = []
+        remaining = list(files)
+
+        for emoji, name, delta in buckets:
+            if delta:
+                cutoff = now - delta
+                matched = [f for f in remaining
+                          if isinstance(f.get("modified"), datetime)
+                          and f.get("modified") >= cutoff]
+                remaining = [f for f in remaining if f not in matched]
+            else:
+                matched = remaining
+
+            result.append({
+                "emoji": emoji,
+                "name": name,
+                "count": len(matched),
+                "size": format_size(sum(f.get("size", 0) for f in matched)),
+                "files": [f.get("name", "") for f in matched[:3]]
+            })
+
+        return result

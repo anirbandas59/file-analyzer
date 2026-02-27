@@ -186,9 +186,36 @@ class MainWindow(QMainWindow):
 
     def _on_scan_clicked(self) -> None:
         """Handle scan button click."""
-        logger.info("Scan button clicked")
+        from PyQt6.QtWidgets import QFileDialog
+        from .file_table import ScannerThread
+
+        path = QFileDialog.getExistingDirectory(self, "Select Directory to Scan")
+        if not path:
+            return
+
+        logger.info(f"Starting scan of: {path}")
         self.status_widget.set_status("Scanning...", "scanning")
-        # TODO: Start scan worker
+        self._scanner = ScannerThread(path, full_scan=True)
+        self._scanner.files_ready.connect(self._on_files_ready)
+        self._scanner.start()
+
+    def _on_files_ready(self, files: list, total_size: int, scan_time: float) -> None:
+        """Handle scan completion and update all UI components."""
+        self._current_files = files
+        logger.info(f"Scan complete: {len(files):,} files in {scan_time:.1f}s")
+
+        # Update FilesPage (stat cards + table)
+        files_page = self._pages[0]
+        if hasattr(files_page, 'update_files'):
+            files_page.update_files(files, total_size)
+
+        # Update sidebar stats
+        self.sidebar.update_stats(len(files), total_size, 0)
+
+        # Update status bar
+        self.status_widget.set_status(f"Ready — {len(files):,} files in {scan_time:.1f}s", "ready")
+
+        logger.info("UI updated with scan results")
 
     def closeEvent(self, event):
         """Handle window close event - save geometry."""

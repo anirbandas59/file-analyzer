@@ -1,0 +1,2504 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>File Analyzer — Design System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   DESIGN SYSTEM — CSS CUSTOM PROPERTIES (TOKENS)
+   ============================================================ */
+:root {
+  /* Surfaces */
+  --surface-bg: #0d1117;
+  --surface-base: #161b22;
+  --surface-raised: #1c2128;
+  --surface-overlay: #212830;
+  --surface-hover: #262e38;
+  --surface-active: #2d3748;
+  --surface-border: #30363d;
+  --surface-border-subtle: #21262d;
+
+  /* Primary accent — electric cyan */
+  --accent-primary: #00d4ff;
+  --accent-primary-dim: rgba(0, 212, 255, 0.12);
+  --accent-primary-glow: rgba(0, 212, 255, 0.25);
+  --accent-primary-dark: #0091b5;
+
+  /* Semantic colors */
+  --color-success: #39d353;
+  --color-success-dim: rgba(57, 211, 83, 0.12);
+  --color-warning: #f0a500;
+  --color-warning-dim: rgba(240, 165, 0, 0.12);
+  --color-danger: #ff4757;
+  --color-danger-dim: rgba(255, 71, 87, 0.12);
+  --color-info: #a78bfa;
+  --color-info-dim: rgba(167, 139, 250, 0.12);
+  --color-orange: #ff7043;
+  --color-orange-dim: rgba(255, 112, 67, 0.12);
+
+  /* Typography */
+  --text-primary: #e6edf3;
+  --text-secondary: #7d8590;
+  --text-muted: #484f58;
+  --text-link: #00d4ff;
+
+  /* Typography scale */
+  --font-display: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+
+  /* Spacing */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px;
+
+  /* Radii */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+
+  /* Elevation shadows */
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.4);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.5);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.6);
+  --shadow-glow: 0 0 24px rgba(0, 212, 255, 0.2);
+
+  /* Transitions */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 120ms;
+  --dur-med: 220ms;
+  --dur-slow: 380ms;
+
+  /* Layout */
+  --sidebar-width: 220px;
+  --topbar-height: 56px;
+  --statusbar-height: 36px;
+}
+
+[data-theme="light"] {
+  --surface-bg: #f3f4f6;
+  --surface-base: #ffffff;
+  --surface-raised: #f9fafb;
+  --surface-overlay: #f3f4f6;
+  --surface-hover: #e5e7eb;
+  --surface-active: #d1d5db;
+  --surface-border: #e5e7eb;
+  --surface-border-subtle: #f3f4f6;
+  --accent-primary: #0891b2;
+  --accent-primary-dim: rgba(8, 145, 178, 0.08);
+  --accent-primary-glow: rgba(8, 145, 178, 0.15);
+  --text-primary: #111827;
+  --text-secondary: #4b5563;
+  --text-muted: #9ca3af;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.1);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+}
+
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: var(--font-body);
+  font-size: 14px;
+  background: var(--surface-bg);
+  color: var(--text-primary);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+button { cursor: pointer; border: none; background: none; font-family: inherit; }
+input { font-family: inherit; }
+svg { display: block; }
+
+/* ============================================================
+   APP LAYOUT
+   ============================================================ */
+.app-shell {
+  display: grid;
+  grid-template-rows: var(--topbar-height) 1fr var(--statusbar-height);
+  grid-template-columns: var(--sidebar-width) 1fr;
+  grid-template-areas:
+    "topbar topbar"
+    "sidebar main"
+    "statusbar statusbar";
+  height: 100vh;
+}
+
+/* ============================================================
+   TOPBAR
+   ============================================================ */
+.topbar {
+  grid-area: topbar;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: 0 var(--sp-5);
+  background: var(--surface-base);
+  border-bottom: 1px solid var(--surface-border);
+  z-index: 100;
+  box-shadow: var(--shadow-sm);
+}
+
+.app-logo {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-width: 180px;
+}
+
+.app-icon {
+  width: 32px; height: 32px;
+  background: linear-gradient(135deg, var(--accent-primary), #7c3aed);
+  border-radius: var(--radius-md);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 12px rgba(0, 212, 255, 0.3);
+  flex-shrink: 0;
+}
+
+.app-name {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.topbar-search {
+  flex: 1;
+  max-width: 400px;
+  position: relative;
+}
+
+.topbar-search input {
+  width: 100%;
+  background: var(--surface-raised);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-full);
+  padding: var(--sp-2) var(--sp-4) var(--sp-2) 36px;
+  color: var(--text-primary);
+  font-size: 13px;
+  transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
+  outline: none;
+}
+
+.topbar-search input:focus {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px var(--accent-primary-dim);
+}
+
+.topbar-search input::placeholder { color: var(--text-muted); }
+
+.search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-left: auto;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 500;
+  font-family: var(--font-body);
+  transition: all var(--dur-fast) var(--ease-out);
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: var(--accent-primary);
+  color: #000;
+  box-shadow: 0 0 16px var(--accent-primary-glow);
+}
+.btn-primary:hover {
+  filter: brightness(1.1);
+  box-shadow: 0 0 24px var(--accent-primary-glow);
+  transform: translateY(-1px);
+}
+.btn-primary:active { transform: translateY(0); }
+
+.btn-ghost {
+  color: var(--text-secondary);
+  border: 1px solid var(--surface-border);
+  background: var(--surface-raised);
+}
+.btn-ghost:hover { color: var(--text-primary); background: var(--surface-hover); }
+
+.btn-icon {
+  width: 36px; height: 36px;
+  padding: 0;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  background: var(--surface-raised);
+  border: 1px solid var(--surface-border);
+}
+.btn-icon:hover { color: var(--text-primary); background: var(--surface-hover); }
+
+.theme-toggle {
+  position: relative;
+  width: 44px; height: 24px;
+  background: var(--surface-overlay);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: background var(--dur-med);
+  flex-shrink: 0;
+}
+.theme-toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px; left: 2px;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: var(--text-secondary);
+  transition: transform var(--dur-med) var(--ease-out), background var(--dur-med);
+}
+[data-theme="light"] .theme-toggle::after {
+  transform: translateX(20px);
+  background: var(--accent-primary);
+}
+
+/* ============================================================
+   SIDEBAR
+   ============================================================ */
+.sidebar {
+  grid-area: sidebar;
+  background: var(--surface-base);
+  border-right: 1px solid var(--surface-border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: var(--sp-3) 0;
+}
+
+.nav-section-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: var(--sp-4) var(--sp-5) var(--sp-2);
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-5);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 0;
+  transition: all var(--dur-fast);
+  cursor: pointer;
+  position: relative;
+  margin: 1px 0;
+  text-decoration: none;
+  border-left: 2px solid transparent;
+}
+
+.nav-item:hover {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}
+
+.nav-item.active {
+  background: var(--accent-primary-dim);
+  color: var(--accent-primary);
+  border-left-color: var(--accent-primary);
+}
+
+.nav-item .nav-icon {
+  width: 18px; height: 18px;
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+.nav-item.active .nav-icon { opacity: 1; }
+
+.nav-badge {
+  margin-left: auto;
+  background: var(--color-danger);
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  min-width: 20px;
+  text-align: center;
+}
+
+.nav-badge.warning { background: var(--color-warning); color: #000; }
+.nav-badge.info { background: var(--color-info); }
+
+.sidebar-divider {
+  height: 1px;
+  background: var(--surface-border);
+  margin: var(--sp-3) var(--sp-5);
+}
+
+.sidebar-bottom {
+  margin-top: auto;
+  padding: var(--sp-4) var(--sp-4);
+}
+
+/* Quick Stats in sidebar */
+.sidebar-stat {
+  background: var(--surface-raised);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  padding: var(--sp-3);
+  margin-bottom: var(--sp-2);
+}
+.sidebar-stat-label {
+  font-size: 10px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+}
+.sidebar-stat-value {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--accent-primary);
+  margin-top: 2px;
+}
+.sidebar-stat-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* ============================================================
+   MAIN CONTENT
+   ============================================================ */
+.main-content {
+  grid-area: main;
+  overflow-y: auto;
+  background: var(--surface-bg);
+}
+
+/* Custom scrollbar */
+.main-content::-webkit-scrollbar { width: 6px; }
+.main-content::-webkit-scrollbar-track { background: transparent; }
+.main-content::-webkit-scrollbar-thumb { background: var(--surface-border); border-radius: 3px; }
+.main-content::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+/* ============================================================
+   STATUS BAR
+   ============================================================ */
+.statusbar {
+  grid-area: statusbar;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5);
+  padding: 0 var(--sp-5);
+  background: var(--surface-base);
+  border-top: 1px solid var(--surface-border);
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+}
+
+.statusbar-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.status-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--color-success);
+  box-shadow: 0 0 6px var(--color-success);
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.statusbar-sep { color: var(--surface-border); }
+
+.statusbar-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-left: auto;
+}
+
+.progress-track {
+  width: 120px;
+  height: 3px;
+  background: var(--surface-overlay);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-primary), #7c3aed);
+  border-radius: var(--radius-full);
+  transition: width 0.3s var(--ease-out);
+}
+
+/* ============================================================
+   PAGE: FILES (main tab - active)
+   ============================================================ */
+.tab-view { display: none; }
+.tab-view.active { display: block; }
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-5) var(--sp-6);
+  border-bottom: 1px solid var(--surface-border-subtle);
+}
+
+.page-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.page-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+/* Stat cards row */
+.stat-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--sp-4);
+  padding: var(--sp-5) var(--sp-6);
+}
+
+.stat-card {
+  background: var(--surface-base);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
+  padding: var(--sp-5);
+  position: relative;
+  overflow: hidden;
+  transition: transform var(--dur-fast), box-shadow var(--dur-fast);
+}
+
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+}
+
+.stat-card.cyan::before { background: var(--accent-primary); }
+.stat-card.green::before { background: var(--color-success); }
+.stat-card.orange::before { background: var(--color-warning); }
+.stat-card.red::before { background: var(--color-danger); }
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.stat-card-icon {
+  width: 36px; height: 36px;
+  border-radius: var(--radius-md);
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: var(--sp-4);
+}
+
+.stat-card.cyan .stat-card-icon { background: var(--accent-primary-dim); color: var(--accent-primary); }
+.stat-card.green .stat-card-icon { background: var(--color-success-dim); color: var(--color-success); }
+.stat-card.orange .stat-card-icon { background: var(--color-warning-dim); color: var(--color-warning); }
+.stat-card.red .stat-card-icon { background: var(--color-danger-dim); color: var(--color-danger); }
+
+.stat-card-value {
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1;
+  margin-bottom: var(--sp-1);
+}
+
+.stat-card-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.stat-card-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: var(--sp-1);
+  font-family: var(--font-mono);
+}
+
+/* Toolbar */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-6);
+  border-bottom: 1px solid var(--surface-border-subtle);
+}
+
+.filter-chips {
+  display: flex;
+  gap: var(--sp-2);
+  flex: 1;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid var(--surface-border);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--dur-fast);
+}
+.chip:hover { color: var(--text-primary); border-color: var(--text-muted); }
+.chip.active {
+  background: var(--accent-primary-dim);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.view-switcher {
+  display: flex;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.view-btn {
+  padding: 6px 10px;
+  color: var(--text-muted);
+  background: var(--surface-raised);
+  border-right: 1px solid var(--surface-border);
+  transition: all var(--dur-fast);
+}
+.view-btn:last-child { border-right: none; }
+.view-btn:hover { color: var(--text-primary); background: var(--surface-hover); }
+.view-btn.active { color: var(--accent-primary); background: var(--accent-primary-dim); }
+
+/* File Table */
+.file-table-wrap {
+  padding: 0 var(--sp-6) var(--sp-6);
+}
+
+.file-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.file-table th {
+  text-align: left;
+  padding: var(--sp-3) var(--sp-4);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--surface-border);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.file-table th:hover { color: var(--text-secondary); }
+.file-table th.sorted { color: var(--accent-primary); }
+
+.sort-arrow { margin-left: 4px; opacity: 0.7; }
+
+.file-table td {
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--surface-border-subtle);
+  color: var(--text-secondary);
+  vertical-align: middle;
+}
+
+.file-table tr:hover td {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}
+
+.file-table tr:hover .file-name { color: var(--accent-primary); }
+
+.file-row-checkbox {
+  width: 16px; height: 16px;
+  accent-color: var(--accent-primary);
+  cursor: pointer;
+}
+
+.file-name {
+  font-weight: 500;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.file-type-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 3px;
+  text-transform: uppercase;
+}
+
+.badge-exe { background: rgba(255,71,87,0.15); color: var(--color-danger); }
+.badge-dll { background: rgba(167,139,250,0.15); color: var(--color-info); }
+.badge-jpg { background: rgba(57,211,83,0.15); color: var(--color-success); }
+.badge-mp4 { background: rgba(0,212,255,0.15); color: var(--accent-primary); }
+.badge-pdf { background: rgba(240,165,0,0.15); color: var(--color-warning); }
+.badge-zip { background: rgba(255,112,67,0.15); color: var(--color-orange); }
+.badge-txt { background: rgba(125,133,144,0.15); color: var(--text-secondary); }
+
+.file-size { font-family: var(--font-mono); font-size: 12px; }
+.file-date { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); }
+
+.size-bar-cell { min-width: 100px; }
+
+.size-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.size-bar-track {
+  flex: 1;
+  height: 4px;
+  background: var(--surface-overlay);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.size-bar-fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: linear-gradient(90deg, var(--accent-primary), #7c3aed);
+}
+
+.row-actions {
+  display: flex;
+  gap: var(--sp-1);
+  opacity: 0;
+  transition: opacity var(--dur-fast);
+}
+.file-table tr:hover .row-actions { opacity: 1; }
+
+.row-action-btn {
+  width: 26px; height: 26px;
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-muted);
+  transition: all var(--dur-fast);
+}
+.row-action-btn:hover { background: var(--surface-overlay); color: var(--text-primary); }
+.row-action-btn.danger:hover { background: var(--color-danger-dim); color: var(--color-danger); }
+
+/* Size Visualization Bar */
+.viz-bar-section {
+  margin: 0 var(--sp-6) var(--sp-4);
+  background: var(--surface-base);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
+  padding: var(--sp-4) var(--sp-5);
+}
+
+.viz-bar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--sp-3);
+}
+
+.viz-bar-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.viz-bar-track {
+  height: 24px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  display: flex;
+  background: var(--surface-overlay);
+}
+
+.viz-segment {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.9);
+  transition: opacity var(--dur-fast);
+  cursor: pointer;
+}
+
+.viz-segment:hover { opacity: 0.85; }
+
+.viz-legend {
+  display: flex;
+  gap: var(--sp-4);
+  margin-top: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.viz-legend-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.legend-dot {
+  width: 8px; height: 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   PAGE: DUPLICATES
+   ============================================================ */
+.duplicate-group {
+  background: var(--surface-base);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
+  margin: 0 var(--sp-6) var(--sp-4);
+  overflow: hidden;
+}
+
+.duplicate-group-header {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5);
+  background: var(--surface-raised);
+  border-bottom: 1px solid var(--surface-border);
+  cursor: pointer;
+}
+
+.duplicate-hash {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  flex: 1;
+}
+
+.duplicate-savings {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+.duplicate-count-badge {
+  background: var(--color-danger-dim);
+  color: var(--color-danger);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  font-family: var(--font-mono);
+}
+
+.duplicate-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-5);
+  border-bottom: 1px solid var(--surface-border-subtle);
+}
+.duplicate-item:last-child { border-bottom: none; }
+
+.dup-primary {
+  background: rgba(57, 211, 83, 0.04);
+}
+
+.dup-primary-badge {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--color-success);
+  background: var(--color-success-dim);
+  padding: 1px 6px;
+  border-radius: 3px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* ============================================================
+   PAGE: AGE ANALYSIS
+   ============================================================ */
+.age-category {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-4) var(--sp-5);
+  background: var(--surface-base);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
+  margin: 0 var(--sp-6) var(--sp-3);
+  cursor: pointer;
+  transition: all var(--dur-fast);
+}
+
+.age-category:hover {
+  transform: translateX(4px);
+  border-color: var(--text-muted);
+}
+
+.age-indicator {
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.age-info { flex: 1; }
+
+.age-name {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.age-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.age-bar-wrap {
+  width: 200px;
+}
+
+.age-stats {
+  text-align: right;
+  min-width: 100px;
+}
+
+.age-count {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.age-size {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.archival-cta {
+  margin: var(--sp-4) var(--sp-6);
+  background: linear-gradient(135deg, rgba(0,212,255,0.06), rgba(124,58,237,0.06));
+  border: 1px solid rgba(0,212,255,0.2);
+  border-radius: var(--radius-lg);
+  padding: var(--sp-5);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5);
+}
+
+.archival-cta-info { flex: 1; }
+.archival-cta-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  margin-bottom: var(--sp-1);
+}
+.archival-cta-desc { font-size: 12px; color: var(--text-secondary); }
+
+/* ============================================================
+   PAGE: CHARTS
+   ============================================================ */
+.charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-5);
+  padding: var(--sp-5) var(--sp-6);
+}
+
+.chart-card {
+  background: var(--surface-base);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
+  padding: var(--sp-5);
+}
+
+.chart-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--sp-4);
+}
+
+.chart-card-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.chart-placeholder {
+  height: 200px;
+  background: var(--surface-raised);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Fake pie chart */
+.fake-pie {
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--color-danger) 0deg 130deg,
+    var(--color-info) 130deg 202deg,
+    var(--color-success) 202deg 270deg,
+    var(--color-warning) 270deg 310deg,
+    var(--text-muted) 310deg 360deg
+  );
+  position: relative;
+}
+
+.fake-pie::after {
+  content: '';
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 70px; height: 70px;
+  border-radius: 50%;
+  background: var(--surface-raised);
+}
+
+/* Fake bar chart */
+.fake-bar-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 160px;
+  padding: 0 var(--sp-4);
+}
+
+.fake-bar {
+  flex: 1;
+  border-radius: 3px 3px 0 0;
+  position: relative;
+  transition: opacity var(--dur-fast);
+  cursor: pointer;
+}
+.fake-bar:hover { opacity: 0.8; }
+
+.fake-bar-label {
+  position: absolute;
+  bottom: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 9px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+/* Treemap placeholder */
+.fake-treemap {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  grid-template-rows: 2fr 1fr;
+  gap: 3px;
+  width: 100%;
+  height: 160px;
+}
+
+.treemap-cell {
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.85);
+  cursor: pointer;
+  transition: opacity var(--dur-fast);
+}
+.treemap-cell:hover { opacity: 0.8; }
+
+/* ============================================================
+   PAGE: LARGE FILES
+   ============================================================ */
+.large-file-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-4) var(--sp-5);
+  border-bottom: 1px solid var(--surface-border-subtle);
+  transition: background var(--dur-fast);
+}
+.large-file-item:hover { background: var(--surface-raised); }
+
+.large-file-size-ring {
+  position: relative;
+  width: 48px; height: 48px;
+  flex-shrink: 0;
+}
+
+.size-ring-svg { width: 48px; height: 48px; transform: rotate(-90deg); }
+
+.large-file-info { flex: 1; min-width: 0; }
+
+.large-file-name {
+  font-weight: 500;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.large-file-path {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.large-file-size-text {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-danger);
+  text-align: right;
+  min-width: 80px;
+}
+
+/* ============================================================
+   PROGRESS OVERLAY / MODAL
+   ============================================================ */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-med);
+}
+
+.modal-backdrop.open {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.modal {
+  background: var(--surface-raised);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-xl);
+  padding: var(--sp-8);
+  width: 440px;
+  box-shadow: var(--shadow-lg);
+  transform: translateY(20px);
+  transition: transform var(--dur-med) var(--ease-out);
+}
+
+.modal-backdrop.open .modal {
+  transform: translateY(0);
+}
+
+.modal-title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: var(--sp-2);
+}
+
+.modal-desc {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: var(--sp-6);
+}
+
+.scan-progress-wrap {
+  margin-bottom: var(--sp-5);
+}
+
+.scan-progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: var(--sp-2);
+  font-family: var(--font-mono);
+}
+
+.scan-progress-track {
+  height: 8px;
+  background: var(--surface-overlay);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.scan-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-primary), #7c3aed);
+  border-radius: var(--radius-full);
+  animation: scanProgress 3s ease-out forwards;
+}
+
+@keyframes scanProgress {
+  0% { width: 0%; }
+  100% { width: 73%; }
+}
+
+.scan-stats-mini {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-5);
+}
+
+.scan-stat-mini {
+  background: var(--surface-overlay);
+  border-radius: var(--radius-md);
+  padding: var(--sp-3);
+  text-align: center;
+}
+
+.scan-stat-mini-value {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-primary);
+  animation: countUp 3s ease-out;
+}
+
+@keyframes countUp {
+  from { opacity: 0.3; }
+  to { opacity: 1; }
+}
+
+.scan-stat-mini-label {
+  font-size: 10px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.scan-current-path {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ============================================================
+   EXPORT PANEL
+   ============================================================ */
+.export-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-4);
+  padding: var(--sp-5) var(--sp-6);
+}
+
+.export-card {
+  background: var(--surface-base);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
+  padding: var(--sp-6) var(--sp-5);
+  text-align: center;
+  cursor: pointer;
+  transition: all var(--dur-fast);
+}
+
+.export-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--accent-primary);
+}
+
+.export-icon {
+  width: 48px; height: 48px;
+  border-radius: var(--radius-lg);
+  margin: 0 auto var(--sp-4);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+}
+
+.export-card-title {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: var(--sp-1);
+}
+
+.export-card-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ============================================================
+   DIRECTORY TREE PANEL (inline)
+   ============================================================ */
+.dir-tree-section {
+  padding: var(--sp-4) var(--sp-6);
+}
+
+.dir-node {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--text-secondary);
+  transition: all var(--dur-fast);
+}
+
+.dir-node:hover { background: var(--surface-raised); color: var(--text-primary); }
+.dir-node.selected { background: var(--accent-primary-dim); color: var(--accent-primary); }
+
+.dir-expand { width: 14px; color: var(--text-muted); flex-shrink: 0; }
+.dir-icon { width: 16px; flex-shrink: 0; }
+.dir-size-inline { margin-left: auto; font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); }
+
+/* ============================================================
+   NOTIFICATION TOAST
+   ============================================================ */
+.toast-container {
+  position: fixed;
+  bottom: 48px;
+  right: var(--sp-5);
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--surface-raised);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  font-size: 13px;
+  min-width: 280px;
+  pointer-events: all;
+  animation: slideInToast var(--dur-slow) var(--ease-out) forwards;
+}
+
+@keyframes slideInToast {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.toast-icon { width: 18px; height: 18px; flex-shrink: 0; }
+.toast.success { border-left: 3px solid var(--color-success); }
+.toast.success .toast-icon { color: var(--color-success); }
+.toast.warning { border-left: 3px solid var(--color-warning); }
+.toast.warning .toast-icon { color: var(--color-warning); }
+
+/* ============================================================
+   ADMIN BADGE
+   ============================================================ */
+.admin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-warning);
+  background: var(--color-warning-dim);
+  border: 1px solid rgba(240,165,0,0.2);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  font-family: var(--font-mono);
+}
+
+/* ============================================================
+   SAFE MODE INDICATOR
+   ============================================================ */
+.safe-mode-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--color-success);
+  background: var(--color-success-dim);
+  border: 1px solid rgba(57,211,83,0.2);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  font-family: var(--font-mono);
+}
+
+/* ============================================================
+   ANIMATIONS
+   ============================================================ */
+.fade-in {
+  animation: fadeIn 0.4s var(--ease-out) both;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.stagger-1 { animation-delay: 60ms; }
+.stagger-2 { animation-delay: 120ms; }
+.stagger-3 { animation-delay: 180ms; }
+.stagger-4 { animation-delay: 240ms; }
+
+/* Skeleton loading */
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-raised) 25%, var(--surface-overlay) 50%, var(--surface-raised) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: 4px;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+/* ============================================================
+   RESPONSIVE OVERFLOW SCROLL
+   ============================================================ */
+.sidebar::-webkit-scrollbar { width: 4px; }
+.sidebar::-webkit-scrollbar-thumb { background: var(--surface-border); }
+
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- ====================================================
+       TOPBAR
+       ==================================================== -->
+  <header class="topbar">
+    <div class="app-logo">
+      <div class="app-icon">
+        <!-- App Icon SVG -->
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+          <path d="M2 4C2 2.9 2.9 2 4 2H10L16 8V14C16 15.1 15.1 16 14 16H4C2.9 16 2 15.1 2 14V4Z" stroke="rgba(0,0,0,0.9)" stroke-width="1.5" fill="rgba(255,255,255,0.1)"/>
+          <path d="M10 2V8H16" stroke="rgba(0,0,0,0.9)" stroke-width="1.5"/>
+          <path d="M5 11H13M5 13H10" stroke="rgba(0,0,0,0.9)" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <span class="app-name">FileAnalyzer</span>
+    </div>
+
+    <div class="topbar-search">
+      <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      <input type="text" placeholder="Search files, paths, or types…" />
+    </div>
+
+    <div class="topbar-actions">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="admin-badge">
+          <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
+          Admin
+        </span>
+        <span class="safe-mode-chip">
+          <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg>
+          Safe Mode
+        </span>
+      </div>
+
+      <div style="width:1px;height:20px;background:var(--surface-border)"></div>
+
+      <button class="btn-icon" title="Notifications">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+      </button>
+
+      <button class="btn-icon" title="Settings">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+
+      <div style="display:flex;align-items:center;gap:8px">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="color:var(--text-muted)"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <button class="theme-toggle" id="themeToggle" title="Toggle theme"></button>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="color:var(--text-muted)"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+      </div>
+
+      <button class="btn btn-primary" id="scanBtn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+        </svg>
+        Scan Directory
+      </button>
+    </div>
+  </header>
+
+  <!-- ====================================================
+       SIDEBAR
+       ==================================================== -->
+  <aside class="sidebar">
+    <div style="padding:0 0 var(--sp-2)">
+      <span class="nav-section-label">Navigation</span>
+
+      <div class="nav-item active" onclick="showTab('files', this)">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+        </svg>
+        All Files
+      </div>
+
+      <div class="nav-item" onclick="showTab('large', this)">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+        </svg>
+        Large Files
+        <span class="nav-badge">24</span>
+      </div>
+
+      <div class="nav-item" onclick="showTab('duplicates', this)">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="8" y="8" width="13" height="13" rx="2" ry="2"/><path d="M4.5 15.5H3a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h10.5a2 2 0 0 1 2 2v1.5"/>
+        </svg>
+        Duplicates
+        <span class="nav-badge">147</span>
+      </div>
+
+      <div class="nav-item" onclick="showTab('age', this)">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+        </svg>
+        Age Analysis
+        <span class="nav-badge warning">38</span>
+      </div>
+
+      <div class="nav-item" onclick="showTab('charts', this)">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+        </svg>
+        Charts
+      </div>
+
+      <div class="nav-item" onclick="showTab('export', this)">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Export
+        <span class="nav-badge info">New</span>
+      </div>
+
+      <div class="sidebar-divider"></div>
+
+      <span class="nav-section-label">Directory Tree</span>
+
+      <div style="padding: 0 var(--sp-3)">
+        <div class="dir-node selected">
+          <svg class="dir-expand" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          <svg class="dir-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          C:\Users\hostname
+          <span class="dir-size-inline">6.87 GB</span>
+        </div>
+        <div style="padding-left:16px">
+          <div class="dir-node">
+            <svg class="dir-expand" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            <svg class="dir-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            Downloads
+            <span class="dir-size-inline">2.1 GB</span>
+          </div>
+          <div class="dir-node">
+            <svg class="dir-expand" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            <svg class="dir-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            Documents
+            <span class="dir-size-inline">840 MB</span>
+          </div>
+          <div class="dir-node">
+            <svg class="dir-expand" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            <svg class="dir-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            .vscode
+            <span class="dir-size-inline">3.4 GB</span>
+          </div>
+          <div style="padding-left:16px">
+            <div class="dir-node">
+              <svg class="dir-expand" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+              <svg class="dir-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              extensions
+              <span class="dir-size-inline">3.4 GB</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-bottom">
+      <div class="sidebar-stat">
+        <div class="sidebar-stat-label">Total Files</div>
+        <div class="sidebar-stat-value">120,532</div>
+        <div class="sidebar-stat-sub">across 3,847 folders</div>
+      </div>
+      <div class="sidebar-stat">
+        <div class="sidebar-stat-label">Disk Usage</div>
+        <div class="sidebar-stat-value">6.87 GB</div>
+        <div class="sidebar-stat-sub" style="color:var(--color-warning)">⚡ 1.24 GB recoverable</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ====================================================
+       MAIN CONTENT
+       ==================================================== -->
+  <main class="main-content">
+
+    <!-- ================================================
+         TAB: ALL FILES
+         ================================================ -->
+    <div class="tab-view active" id="tab-files">
+
+      <div class="page-header fade-in">
+        <div>
+          <h1 class="page-title">All Files</h1>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:2px;font-family:var(--font-mono)">C:\Users\hostname — scanned 3.2s ago</div>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-ghost">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 6 4 2 20 2"/><line x1="4" y1="13" x2="20" y2="13"/><polyline points="20 18 20 22 4 22"/><line x1="4" y1="2" x2="4" y2="22"/><line x1="20" y1="2" x2="20" y2="22"/></svg>
+            Sort
+          </button>
+          <button class="btn btn-ghost">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+            Filter
+          </button>
+          <button class="btn btn-ghost">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="8 17 12 21 16 17"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+            Export
+          </button>
+        </div>
+      </div>
+
+      <!-- Stat Cards -->
+      <div class="stat-cards fade-in stagger-1">
+        <div class="stat-card cyan">
+          <div class="stat-card-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          </div>
+          <div class="stat-card-value">120,532</div>
+          <div class="stat-card-label">Total Files</div>
+          <div class="stat-card-sub">+1,204 since last scan</div>
+        </div>
+
+        <div class="stat-card green">
+          <div class="stat-card-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          </div>
+          <div class="stat-card-value">6.87 GB</div>
+          <div class="stat-card-label">Total Size</div>
+          <div class="stat-card-sub">3 drives scanned</div>
+        </div>
+
+        <div class="stat-card orange">
+          <div class="stat-card-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="13" height="13" rx="2" ry="2"/><path d="M4.5 15.5H3a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h10.5a2 2 0 0 1 2 2v1.5"/></svg>
+          </div>
+          <div class="stat-card-value">147</div>
+          <div class="stat-card-label">Duplicates</div>
+          <div class="stat-card-sub" style="color:var(--color-warning)">432 MB wasted</div>
+        </div>
+
+        <div class="stat-card red">
+          <div class="stat-card-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          </div>
+          <div class="stat-card-value">24</div>
+          <div class="stat-card-label">Large Files (100MB+)</div>
+          <div class="stat-card-sub" style="color:var(--color-danger)">4.2 GB combined</div>
+        </div>
+      </div>
+
+      <!-- Size Viz Bar -->
+      <div class="viz-bar-section fade-in stagger-2">
+        <div class="viz-bar-header">
+          <span class="viz-bar-label">Disk Usage by Type</span>
+          <button class="btn btn-ghost" style="padding:4px 10px;font-size:12px">See all types</button>
+        </div>
+        <div class="viz-bar-track">
+          <div class="viz-segment" style="width:38%;background:var(--color-danger)">EXE 38%</div>
+          <div class="viz-segment" style="width:22%;background:var(--color-info)">DLL 22%</div>
+          <div class="viz-segment" style="width:16%;background:var(--color-success)">Media</div>
+          <div class="viz-segment" style="width:12%;background:var(--color-warning)">PDF 12%</div>
+          <div class="viz-segment" style="width:8%;background:var(--color-orange)">ZIP 8%</div>
+          <div class="viz-segment" style="width:4%;background:var(--text-muted)">…</div>
+        </div>
+        <div class="viz-legend">
+          <div class="viz-legend-item"><div class="legend-dot" style="background:var(--color-danger)"></div>EXE — 2.61 GB</div>
+          <div class="viz-legend-item"><div class="legend-dot" style="background:var(--color-info)"></div>DLL — 1.51 GB</div>
+          <div class="viz-legend-item"><div class="legend-dot" style="background:var(--color-success)"></div>Media — 1.10 GB</div>
+          <div class="viz-legend-item"><div class="legend-dot" style="background:var(--color-warning)"></div>PDF — 825 MB</div>
+          <div class="viz-legend-item"><div class="legend-dot" style="background:var(--color-orange)"></div>ZIP — 549 MB</div>
+          <div class="viz-legend-item"><div class="legend-dot" style="background:var(--text-muted)"></div>Other — 275 MB</div>
+        </div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="toolbar fade-in stagger-2">
+        <div class="filter-chips">
+          <div class="chip active">All</div>
+          <div class="chip">EXE</div>
+          <div class="chip">DLL</div>
+          <div class="chip">Media</div>
+          <div class="chip">Documents</div>
+          <div class="chip">Archives</div>
+        </div>
+        <div class="view-switcher">
+          <button class="view-btn active" title="List view">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          </button>
+          <button class="view-btn" title="Details view">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          </button>
+          <button class="view-btn" title="Icons view">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- File Table -->
+      <div class="file-table-wrap fade-in stagger-3">
+        <table class="file-table">
+          <thead>
+            <tr>
+              <th style="width:32px"><input type="checkbox" class="file-row-checkbox"></th>
+              <th class="sorted">Name <span class="sort-arrow">↑</span></th>
+              <th>Size <span class="sort-arrow" style="opacity:.3">↕</span></th>
+              <th>Distribution</th>
+              <th>Modified <span class="sort-arrow" style="opacity:.3">↕</span></th>
+              <th>Type <span class="sort-arrow" style="opacity:.3">↕</span></th>
+              <th style="width:80px">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Row 1 -->
+            <tr>
+              <td><input type="checkbox" class="file-row-checkbox"></td>
+              <td>
+                <div class="file-name">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--color-danger);flex-shrink:0"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  oc.exe
+                </div>
+              </td>
+              <td class="file-size">128.74 MB</td>
+              <td class="size-bar-cell">
+                <div class="size-bar-wrap">
+                  <div class="size-bar-track"><div class="size-bar-fill" style="width:87%"></div></div>
+                  <span style="font-size:10px;color:var(--text-muted);font-family:var(--font-mono)">87%</span>
+                </div>
+              </td>
+              <td class="file-date">2023-05-12</td>
+              <td><span class="file-type-badge badge-exe">EXE</span></td>
+              <td>
+                <div class="row-actions">
+                  <button class="row-action-btn" title="Open location">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                  </button>
+                  <button class="row-action-btn" title="Copy path">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  </button>
+                  <button class="row-action-btn danger" title="Move to recycle bin">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <!-- Row 2 -->
+            <tr>
+              <td><input type="checkbox" class="file-row-checkbox"></td>
+              <td><div class="file-name"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--color-danger);flex-shrink:0"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>kubectl.exe</div></td>
+              <td class="file-size">123.42 MB</td>
+              <td class="size-bar-cell"><div class="size-bar-wrap"><div class="size-bar-track"><div class="size-bar-fill" style="width:83%"></div></div><span style="font-size:10px;color:var(--text-muted);font-family:var(--font-mono)">83%</span></div></td>
+              <td class="file-date">2023-05-10</td>
+              <td><span class="file-type-badge badge-exe">EXE</span></td>
+              <td><div class="row-actions"><button class="row-action-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></button><button class="row-action-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button><button class="row-action-btn danger"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button></div></td>
+            </tr>
+            <!-- Row 3 -->
+            <tr>
+              <td><input type="checkbox" class="file-row-checkbox"></td>
+              <td><div class="file-name"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--color-info);flex-shrink:0"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>vcruntime140.dll</div></td>
+              <td class="file-size">89.33 MB</td>
+              <td class="size-bar-cell"><div class="size-bar-wrap"><div class="size-bar-track"><div class="size-bar-fill" style="width:60%;background:linear-gradient(90deg,var(--color-info),#7c3aed)"></div></div><span style="font-size:10px;color:var(--text-muted);font-family:var(--font-mono)">60%</span></div></td>
+              <td class="file-date">2023-04-28</td>
+              <td><span class="file-type-badge badge-dll">DLL</span></td>
+              <td><div class="row-actions"><button class="row-action-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></button><button class="row-action-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button><button class="row-action-btn danger"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button></div></td>
+            </tr>
+            <!-- Row 4 -->
+            <tr>
+              <td><input type="checkbox" class="file-row-checkbox"></td>
+              <td><div class="file-name"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--color-success);flex-shrink:0"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>project-preview.mp4</div></td>
+              <td class="file-size">54.12 MB</td>
+              <td class="size-bar-cell"><div class="size-bar-wrap"><div class="size-bar-track"><div class="size-bar-fill" style="width:37%;background:linear-gradient(90deg,var(--color-success),#00b35a)"></div></div><span style="font-size:10px;color:var(--text-muted);font-family:var(--font-mono)">37%</span></div></td>
+              <td class="file-date">2023-03-15</td>
+              <td><span class="file-type-badge badge-mp4">MP4</span></td>
+              <td><div class="row-actions"><button class="row-action-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></button><button class="row-action-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button><button class="row-action-btn danger"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button></div></td>
+            </tr>
+            <!-- Row 5 -->
+            <tr>
+              <td><input type="checkbox" class="file-row-checkbox"></td>
+              <td><div class="file-name"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--color-warning);flex-shrink:0"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>annual-report-2023.pdf</div></td>
+              <td class="file-size">12.8 MB</td>
+              <td class="size-bar-cell"><div class="size-bar-wrap"><div class="size-bar-track"><div class="size-bar-fill" style="width:9%;background:linear-gradient(90deg,var(--color-warning),#e65100)"></div></div><span style="font-size:10px;color:var(--text-muted);font-family:var(--font-mono)">9%</span></div></td>
+              <td class="file-date">2023-01-30</td>
+              <td><span class="file-type-badge badge-pdf">PDF</span></td>
+              <td><div class="row-actions"><button class="row-action-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></button><button class="row-action-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button><button class="row-action-btn danger"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button></div></td>
+            </tr>
+            <!-- Skeleton rows -->
+            <tr>
+              <td></td>
+              <td><div class="skeleton" style="height:14px;width:160px"></div></td>
+              <td><div class="skeleton" style="height:14px;width:60px"></div></td>
+              <td><div class="skeleton" style="height:6px;width:100px;margin-top:4px"></div></td>
+              <td><div class="skeleton" style="height:14px;width:80px"></div></td>
+              <td><div class="skeleton" style="height:18px;width:36px;border-radius:3px"></div></td>
+              <td></td>
+            </tr>
+            <tr>
+              <td></td>
+              <td><div class="skeleton" style="height:14px;width:120px"></div></td>
+              <td><div class="skeleton" style="height:14px;width:60px"></div></td>
+              <td><div class="skeleton" style="height:6px;width:80px;margin-top:4px"></div></td>
+              <td><div class="skeleton" style="height:14px;width:80px"></div></td>
+              <td><div class="skeleton" style="height:18px;width:36px;border-radius:3px"></div></td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ================================================
+         TAB: LARGE FILES
+         ================================================ -->
+    <div class="tab-view" id="tab-large">
+      <div class="page-header fade-in">
+        <div>
+          <h1 class="page-title">Large Files</h1>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Files exceeding 100 MB threshold — 24 files, 4.2 GB</div>
+        </div>
+        <div class="page-actions">
+          <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-secondary)">
+            Threshold:
+            <select style="background:var(--surface-raised);border:1px solid var(--surface-border);color:var(--text-primary);border-radius:var(--radius-sm);padding:4px 8px;font-size:12px;outline:none">
+              <option>100 MB</option>
+              <option>500 MB</option>
+              <option>1 GB</option>
+            </select>
+          </div>
+          <button class="btn btn-ghost">Select All</button>
+          <button class="btn btn-primary" style="background:var(--color-danger);box-shadow:0 0 16px rgba(255,71,87,0.3)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+            Batch Delete
+          </button>
+        </div>
+      </div>
+
+      <div style="background:var(--surface-base);border:1px solid var(--surface-border);border-radius:var(--radius-lg);margin:var(--sp-5) var(--sp-6);overflow:hidden">
+        <div style="padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--surface-border);display:flex;gap:var(--sp-4)">
+          <div class="chip active">All (24)</div>
+          <div class="chip">EXE (18)</div>
+          <div class="chip">Media (4)</div>
+          <div class="chip">Archives (2)</div>
+        </div>
+
+        <!-- Large file items -->
+        <div class="large-file-item">
+          <input type="checkbox" class="file-row-checkbox">
+          <div class="large-file-size-ring">
+            <svg class="size-ring-svg" viewBox="0 0 48 48">
+              <circle cx="24" cy="24" r="20" fill="none" stroke="var(--surface-overlay)" stroke-width="4"/>
+              <circle cx="24" cy="24" r="20" fill="none" stroke="var(--color-danger)" stroke-width="4" stroke-dasharray="125.6" stroke-dashoffset="16.3" stroke-linecap="round"/>
+            </svg>
+            <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:var(--font-mono);font-size:8px;color:var(--color-danger);font-weight:700">87%</div>
+          </div>
+          <div class="large-file-info">
+            <div class="large-file-name">oc.exe</div>
+            <div class="large-file-path">C:\Users\hostname\.vscode\extensions\redhat.vscode-openshift-tools\bin\oc.exe</div>
+          </div>
+          <div style="display:flex;gap:var(--sp-2);align-items:center">
+            <span class="file-type-badge badge-exe">EXE</span>
+            <span style="font-size:11px;font-family:var(--font-mono);color:var(--text-muted)">2023-05-12</span>
+          </div>
+          <div class="large-file-size-text">128.74 MB</div>
+          <div style="display:flex;gap:var(--sp-1)">
+            <button class="row-action-btn" title="Open location">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            </button>
+            <button class="row-action-btn danger" title="Delete">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="large-file-item">
+          <input type="checkbox" class="file-row-checkbox">
+          <div class="large-file-size-ring">
+            <svg class="size-ring-svg" viewBox="0 0 48 48">
+              <circle cx="24" cy="24" r="20" fill="none" stroke="var(--surface-overlay)" stroke-width="4"/>
+              <circle cx="24" cy="24" r="20" fill="none" stroke="var(--color-danger)" stroke-width="4" stroke-dasharray="125.6" stroke-dashoffset="21.4" stroke-linecap="round"/>
+            </svg>
+            <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:var(--font-mono);font-size:8px;color:var(--color-danger);font-weight:700">83%</div>
+          </div>
+          <div class="large-file-info">
+            <div class="large-file-name">kubectl.exe</div>
+            <div class="large-file-path">C:\Users\hostname\.vscode\extensions\ms-kubernetes-tools.vscode-kubernetes-tools\kubectl\win32\kubectl.exe</div>
+          </div>
+          <div style="display:flex;gap:var(--sp-2);align-items:center">
+            <span class="file-type-badge badge-exe">EXE</span>
+            <span style="font-size:11px;font-family:var(--font-mono);color:var(--text-muted)">2023-05-10</span>
+          </div>
+          <div class="large-file-size-text">123.42 MB</div>
+          <div style="display:flex;gap:var(--sp-1)">
+            <button class="row-action-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></button>
+            <button class="row-action-btn danger"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>
+          </div>
+        </div>
+
+        <div class="large-file-item">
+          <input type="checkbox" class="file-row-checkbox">
+          <div class="large-file-size-ring">
+            <svg class="size-ring-svg" viewBox="0 0 48 48">
+              <circle cx="24" cy="24" r="20" fill="none" stroke="var(--surface-overlay)" stroke-width="4"/>
+              <circle cx="24" cy="24" r="20" fill="none" stroke="var(--color-success)" stroke-width="4" stroke-dasharray="125.6" stroke-dashoffset="78.1" stroke-linecap="round"/>
+            </svg>
+            <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:var(--font-mono);font-size:8px;color:var(--color-success);font-weight:700">38%</div>
+          </div>
+          <div class="large-file-info">
+            <div class="large-file-name">project-demo.mp4</div>
+            <div class="large-file-path">C:\Users\hostname\Videos\Recordings\project-demo.mp4</div>
+          </div>
+          <div style="display:flex;gap:var(--sp-2);align-items:center">
+            <span class="file-type-badge badge-mp4">MP4</span>
+            <span style="font-size:11px;font-family:var(--font-mono);color:var(--text-muted)">2023-03-08</span>
+          </div>
+          <div class="large-file-size-text" style="color:var(--color-warning)">108.2 MB</div>
+          <div style="display:flex;gap:var(--sp-1)">
+            <button class="row-action-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></button>
+            <button class="row-action-btn danger"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================
+         TAB: DUPLICATES
+         ================================================ -->
+    <div class="tab-view" id="tab-duplicates">
+      <div class="page-header fade-in">
+        <div>
+          <h1 class="page-title">Duplicate Files</h1>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:2px">147 duplicates across 54 groups — 432 MB recoverable using SHA-256</div>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-ghost">Select All Duplicates</button>
+          <button class="btn btn-primary" style="background:var(--color-success);box-shadow:0 0 16px rgba(57,211,83,0.25);color:#000">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+            Remove Selected
+          </button>
+        </div>
+      </div>
+
+      <!-- Savings summary -->
+      <div style="margin:var(--sp-4) var(--sp-6);display:flex;gap:var(--sp-4)">
+        <div class="stat-card green" style="flex:1;padding:var(--sp-4)">
+          <div class="stat-card-value" style="font-size:20px;color:var(--color-success)">432 MB</div>
+          <div class="stat-card-label">Space Saveable</div>
+        </div>
+        <div class="stat-card cyan" style="flex:1;padding:var(--sp-4)">
+          <div class="stat-card-value" style="font-size:20px">54</div>
+          <div class="stat-card-label">Duplicate Groups</div>
+        </div>
+        <div class="stat-card orange" style="flex:1;padding:var(--sp-4)">
+          <div class="stat-card-value" style="font-size:20px">147</div>
+          <div class="stat-card-label">Redundant Files</div>
+        </div>
+      </div>
+
+      <!-- Duplicate groups -->
+      <div class="duplicate-group fade-in">
+        <div class="duplicate-group-header" onclick="toggleGroup(this)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-muted)"><polyline points="6 9 12 15 18 9"/></svg>
+          <div class="duplicate-hash">SHA-256: a3f2c1b4e8d9... oc.exe</div>
+          <span class="duplicate-count-badge">3 copies</span>
+          <span class="duplicate-savings">↓ 257 MB saveable</span>
+          <input type="checkbox" class="file-row-checkbox">
+        </div>
+        <div class="dup-primary duplicate-item">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="color:var(--color-success)"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg>
+          <span class="dup-primary-badge">Keep</span>
+          <input type="checkbox" class="file-row-checkbox" checked>
+          <div class="large-file-info"><div class="large-file-name">oc.exe</div><div class="large-file-path">C:\Users\hostname\.vscode\extensions\redhat.vscode-openshift-tools-1.1.0\bin\oc.exe</div></div>
+          <span class="file-size">128.74 MB</span>
+          <span class="file-date" style="font-family:var(--font-mono);font-size:11px">2023-05-12</span>
+        </div>
+        <div class="duplicate-item">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--color-danger)"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          <span style="font-size:10px;font-weight:700;color:var(--text-muted);background:var(--surface-overlay);padding:1px 6px;border-radius:3px;font-family:var(--font-mono)">DUPE</span>
+          <input type="checkbox" class="file-row-checkbox">
+          <div class="large-file-info"><div class="large-file-name">oc.exe</div><div class="large-file-path">C:\Users\hostname\.vscode\extensions\redhat.vscode-openshift-tools-1.0.0\bin\oc.exe</div></div>
+          <span class="file-size">128.74 MB</span>
+          <span class="file-date" style="font-family:var(--font-mono);font-size:11px">2023-04-01</span>
+        </div>
+        <div class="duplicate-item">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--color-danger)"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          <span style="font-size:10px;font-weight:700;color:var(--text-muted);background:var(--surface-overlay);padding:1px 6px;border-radius:3px;font-family:var(--font-mono)">DUPE</span>
+          <input type="checkbox" class="file-row-checkbox">
+          <div class="large-file-info"><div class="large-file-name">oc.exe</div><div class="large-file-path">C:\Users\hostname\.vscode\extensions\redhat.vscode-openshift-tools-0.9.5\bin\oc.exe</div></div>
+          <span class="file-size">128.74 MB</span>
+          <span class="file-date" style="font-family:var(--font-mono);font-size:11px">2023-02-14</span>
+        </div>
+      </div>
+
+      <div class="duplicate-group fade-in stagger-1">
+        <div class="duplicate-group-header">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-muted)"><polyline points="9 18 15 12 9 6"/></svg>
+          <div class="duplicate-hash">SHA-256: b7e1d4f2a9c8... kubectl.exe</div>
+          <span class="duplicate-count-badge">2 copies</span>
+          <span class="duplicate-savings">↓ 123 MB saveable</span>
+          <input type="checkbox" class="file-row-checkbox">
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================
+         TAB: AGE ANALYSIS
+         ================================================ -->
+    <div class="tab-view" id="tab-age">
+      <div class="page-header fade-in">
+        <div>
+          <h1 class="page-title">File Age Analysis</h1>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Categorized by last modification date — identify archival candidates</div>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-ghost">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export Report
+          </button>
+        </div>
+      </div>
+
+      <!-- Archival recommendation banner -->
+      <div class="archival-cta fade-in">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--accent-primary)" stroke-width="1.5" style="flex-shrink:0">
+          <path d="M21 8v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8"/><rect x="1" y="3" width="22" height="5" rx="2" ry="2"/>
+          <line x1="10" y1="12" x2="14" y2="12"/>
+        </svg>
+        <div class="archival-cta-info">
+          <div class="archival-cta-title">3,284 files are archival candidates</div>
+          <div class="archival-cta-desc">Files not accessed in 2+ years. Move to archive to free up 1.8 GB of active storage.</div>
+        </div>
+        <button class="btn btn-primary">Select Candidates</button>
+      </div>
+
+      <div style="padding:0 var(--sp-6) var(--sp-5)">
+        <div class="age-category fade-in stagger-1" style="border-color:var(--color-success)">
+          <div class="age-indicator" style="background:var(--color-success)"></div>
+          <div class="age-info">
+            <div class="age-name" style="color:var(--color-success)">Recent</div>
+            <div class="age-desc">Modified within last 30 days</div>
+          </div>
+          <div class="age-bar-wrap">
+            <div class="size-bar-track" style="height:8px"><div class="size-bar-fill" style="width:22%;background:var(--color-success)"></div></div>
+          </div>
+          <div class="age-stats">
+            <div class="age-count" style="color:var(--color-success)">26,517</div>
+            <div class="age-size">1.51 GB</div>
+          </div>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-muted)"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+
+        <div class="age-category fade-in stagger-2" style="border-color:var(--accent-primary)">
+          <div class="age-indicator" style="background:var(--accent-primary)"></div>
+          <div class="age-info">
+            <div class="age-name" style="color:var(--accent-primary)">Active</div>
+            <div class="age-desc">Modified 1–6 months ago</div>
+          </div>
+          <div class="age-bar-wrap">
+            <div class="size-bar-track" style="height:8px"><div class="size-bar-fill" style="width:34%"></div></div>
+          </div>
+          <div class="age-stats">
+            <div class="age-count" style="color:var(--accent-primary)">40,981</div>
+            <div class="age-size">2.34 GB</div>
+          </div>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-muted)"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+
+        <div class="age-category fade-in stagger-3" style="border-color:var(--color-warning)">
+          <div class="age-indicator" style="background:var(--color-warning)"></div>
+          <div class="age-info">
+            <div class="age-name" style="color:var(--color-warning)">Stale</div>
+            <div class="age-desc">Modified 6 months – 1 year ago</div>
+          </div>
+          <div class="age-bar-wrap">
+            <div class="size-bar-track" style="height:8px"><div class="size-bar-fill" style="width:18%;background:var(--color-warning)"></div></div>
+          </div>
+          <div class="age-stats">
+            <div class="age-count" style="color:var(--color-warning)">21,750</div>
+            <div class="age-size">1.24 GB</div>
+          </div>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-muted)"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+
+        <div class="age-category fade-in stagger-4" style="border-color:var(--color-orange)">
+          <div class="age-indicator" style="background:var(--color-orange)"></div>
+          <div class="age-info">
+            <div class="age-name" style="color:var(--color-orange)">Archive</div>
+            <div class="age-desc">Modified 1–2 years ago</div>
+          </div>
+          <div class="age-bar-wrap">
+            <div class="size-bar-track" style="height:8px"><div class="size-bar-fill" style="width:16%;background:var(--color-orange)"></div></div>
+          </div>
+          <div class="age-stats">
+            <div class="age-count" style="color:var(--color-orange)">19,284</div>
+            <div class="age-size">1.10 GB</div>
+          </div>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-muted)"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+
+        <div class="age-category fade-in stagger-4" style="border-color:var(--text-muted)">
+          <div class="age-indicator" style="background:var(--text-muted)"></div>
+          <div class="age-info">
+            <div class="age-name">Old</div>
+            <div class="age-desc">Not modified in 2+ years</div>
+          </div>
+          <div class="age-bar-wrap">
+            <div class="size-bar-track" style="height:8px"><div class="size-bar-fill" style="width:10%;background:var(--text-muted)"></div></div>
+          </div>
+          <div class="age-stats">
+            <div class="age-count">12,000</div>
+            <div class="age-size">686 MB</div>
+          </div>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-muted)"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================
+         TAB: CHARTS
+         ================================================ -->
+    <div class="tab-view" id="tab-charts">
+      <div class="page-header fade-in">
+        <div>
+          <h1 class="page-title">Visual Analysis</h1>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Matplotlib-powered charts with theme-aware styling</div>
+        </div>
+        <div class="page-actions">
+          <div class="chip active">Size</div>
+          <div class="chip">Age</div>
+          <div class="chip">Type</div>
+          <button class="btn btn-ghost">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export Charts
+          </button>
+        </div>
+      </div>
+
+      <div class="charts-grid fade-in">
+        <!-- Pie chart -->
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <span class="chart-card-title">Size by File Type</span>
+            <button class="btn btn-ghost" style="padding:3px 8px;font-size:11px">PNG ↓</button>
+          </div>
+          <div class="chart-placeholder">
+            <div style="display:flex;align-items:center;gap:var(--sp-6)">
+              <div class="fake-pie"></div>
+              <div style="display:flex;flex-direction:column;gap:var(--sp-2)">
+                <div class="viz-legend-item"><div class="legend-dot" style="background:var(--color-danger)"></div>EXE — 38%</div>
+                <div class="viz-legend-item"><div class="legend-dot" style="background:var(--color-info)"></div>DLL — 20%</div>
+                <div class="viz-legend-item"><div class="legend-dot" style="background:var(--color-success)"></div>Media — 16%</div>
+                <div class="viz-legend-item"><div class="legend-dot" style="background:var(--color-warning)"></div>PDF — 12%</div>
+                <div class="viz-legend-item"><div class="legend-dot" style="background:var(--text-muted)"></div>Other — 14%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bar chart -->
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <span class="chart-card-title">File Count by Extension</span>
+            <button class="btn btn-ghost" style="padding:3px 8px;font-size:11px">PNG ↓</button>
+          </div>
+          <div class="chart-placeholder">
+            <div class="fake-bar-chart">
+              <div class="fake-bar" style="height:80%;background:var(--color-danger)"><div class="fake-bar-label">EXE</div></div>
+              <div class="fake-bar" style="height:60%;background:var(--color-info)"><div class="fake-bar-label">DLL</div></div>
+              <div class="fake-bar" style="height:45%;background:var(--color-success)"><div class="fake-bar-label">MP4</div></div>
+              <div class="fake-bar" style="height:35%;background:var(--color-warning)"><div class="fake-bar-label">PDF</div></div>
+              <div class="fake-bar" style="height:25%;background:var(--color-orange)"><div class="fake-bar-label">ZIP</div></div>
+              <div class="fake-bar" style="height:15%;background:var(--text-muted)"><div class="fake-bar-label">TXT</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Treemap -->
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <span class="chart-card-title">Directory Treemap</span>
+            <button class="btn btn-ghost" style="padding:3px 8px;font-size:11px">PNG ↓</button>
+          </div>
+          <div class="chart-placeholder" style="padding:var(--sp-3)">
+            <div class="fake-treemap">
+              <div class="treemap-cell" style="background:var(--color-danger);grid-row:1/3">.vscode (3.4 GB)</div>
+              <div class="treemap-cell" style="background:var(--color-info)">Downloads (2.1 GB)</div>
+              <div class="treemap-cell" style="background:var(--color-success)">Documents</div>
+              <div class="treemap-cell" style="background:var(--color-warning)">Media</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Age distribution bar -->
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <span class="chart-card-title">Age Distribution</span>
+            <button class="btn btn-ghost" style="padding:3px 8px;font-size:11px">PNG ↓</button>
+          </div>
+          <div class="chart-placeholder">
+            <div class="fake-bar-chart" style="gap:6px">
+              <div class="fake-bar" style="height:22%;background:var(--color-success)"><div class="fake-bar-label">Recent</div></div>
+              <div class="fake-bar" style="height:34%;background:var(--accent-primary)"><div class="fake-bar-label">Active</div></div>
+              <div class="fake-bar" style="height:18%;background:var(--color-warning)"><div class="fake-bar-label">Stale</div></div>
+              <div class="fake-bar" style="height:16%;background:var(--color-orange)"><div class="fake-bar-label">Archive</div></div>
+              <div class="fake-bar" style="height:10%;background:var(--text-muted)"><div class="fake-bar-label">Old</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================
+         TAB: EXPORT
+         ================================================ -->
+    <div class="tab-view" id="tab-export">
+      <div class="page-header fade-in">
+        <div>
+          <h1 class="page-title">Export Data</h1>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Export file system analysis to various formats</div>
+        </div>
+      </div>
+
+      <div class="export-options fade-in">
+        <div class="export-card">
+          <div class="export-icon" style="background:rgba(57,211,83,0.12);color:var(--color-success)">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+          </div>
+          <div class="export-card-title">CSV</div>
+          <div class="export-card-desc">Spreadsheet-compatible tabular data for analysis in Excel or Google Sheets</div>
+          <button class="btn btn-ghost" style="margin-top:var(--sp-4);width:100%;justify-content:center">
+            Export CSV
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="8 17 12 21 16 17"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+          </button>
+        </div>
+
+        <div class="export-card">
+          <div class="export-icon" style="background:rgba(0,212,255,0.12);color:var(--accent-primary)">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          </div>
+          <div class="export-card-title">JSON</div>
+          <div class="export-card-desc">Machine-readable structured data with full metadata for integration</div>
+          <button class="btn btn-ghost" style="margin-top:var(--sp-4);width:100%;justify-content:center">
+            Export JSON
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="8 17 12 21 16 17"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+          </button>
+        </div>
+
+        <div class="export-card">
+          <div class="export-icon" style="background:rgba(240,165,0,0.12);color:var(--color-warning)">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15v-4"/><path d="M12 15v-6"/><path d="M15 15v-2"/></svg>
+          </div>
+          <div class="export-card-title">Full Report</div>
+          <div class="export-card-desc">Comprehensive analysis report including charts, statistics, and recommendations</div>
+          <button class="btn btn-primary" style="margin-top:var(--sp-4);width:100%;justify-content:center">
+            Generate Report
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="8 17 12 21 16 17"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Export config -->
+      <div style="margin:0 var(--sp-6);background:var(--surface-base);border:1px solid var(--surface-border);border-radius:var(--radius-lg);padding:var(--sp-5)">
+        <div style="font-size:13px;font-weight:600;margin-bottom:var(--sp-4)">Export Configuration</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:var(--sp-4)">
+          <div>
+            <label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;display:block;margin-bottom:var(--sp-2)">Include</label>
+            <div style="display:flex;flex-direction:column;gap:var(--sp-2)">
+              <label style="display:flex;align-items:center;gap:var(--sp-2);font-size:12px;cursor:pointer"><input type="checkbox" checked style="accent-color:var(--accent-primary)"> File metadata</label>
+              <label style="display:flex;align-items:center;gap:var(--sp-2);font-size:12px;cursor:pointer"><input type="checkbox" checked style="accent-color:var(--accent-primary)"> Duplicate analysis</label>
+              <label style="display:flex;align-items:center;gap:var(--sp-2);font-size:12px;cursor:pointer"><input type="checkbox" checked style="accent-color:var(--accent-primary)"> Age analysis</label>
+              <label style="display:flex;align-items:center;gap:var(--sp-2);font-size:12px;cursor:pointer"><input type="checkbox" style="accent-color:var(--accent-primary)"> Raw file paths</label>
+            </div>
+          </div>
+          <div>
+            <label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;display:block;margin-bottom:var(--sp-2)">Scope</label>
+            <div style="display:flex;flex-direction:column;gap:var(--sp-2)">
+              <label style="display:flex;align-items:center;gap:var(--sp-2);font-size:12px;cursor:pointer"><input type="radio" name="scope" checked style="accent-color:var(--accent-primary)"> Current directory</label>
+              <label style="display:flex;align-items:center;gap:var(--sp-2);font-size:12px;cursor:pointer"><input type="radio" name="scope" style="accent-color:var(--accent-primary)"> Selected files only</label>
+              <label style="display:flex;align-items:center;gap:var(--sp-2);font-size:12px;cursor:pointer"><input type="radio" name="scope" style="accent-color:var(--accent-primary)"> Full scan</label>
+            </div>
+          </div>
+          <div>
+            <label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;display:block;margin-bottom:var(--sp-2)">Options</label>
+            <div style="display:flex;flex-direction:column;gap:var(--sp-2)">
+              <label style="display:flex;align-items:center;gap:var(--sp-2);font-size:12px;cursor:pointer"><input type="checkbox" style="accent-color:var(--accent-primary)"> Compress output</label>
+              <label style="display:flex;align-items:center;gap:var(--sp-2);font-size:12px;cursor:pointer"><input type="checkbox" checked style="accent-color:var(--accent-primary)"> Include charts (PNG)</label>
+              <label style="display:flex;align-items:center;gap:var(--sp-2);font-size:12px;cursor:pointer"><input type="checkbox" style="accent-color:var(--accent-primary)"> Anonymize paths</label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ====================================================
+       STATUS BAR
+       ==================================================== -->
+  <footer class="statusbar">
+    <div class="statusbar-item">
+      <div class="status-dot"></div>
+      Ready
+    </div>
+    <span class="statusbar-sep">|</span>
+    <div class="statusbar-item">120,532 files</div>
+    <span class="statusbar-sep">|</span>
+    <div class="statusbar-item">6.87 GB total</div>
+    <span class="statusbar-sep">|</span>
+    <div class="statusbar-item">3,847 directories</div>
+    <span class="statusbar-sep">|</span>
+    <div class="statusbar-item" style="color:var(--color-success)">Scan completed in 3.2s</div>
+
+    <div class="statusbar-progress">
+      <span style="color:var(--text-muted)">Background indexing</span>
+      <div class="progress-track">
+        <div class="progress-fill" style="width:73%"></div>
+      </div>
+      <span>73%</span>
+    </div>
+  </footer>
+
+</div>
+
+<!-- ====================================================
+     SCAN MODAL (Progress overlay)
+     ==================================================== -->
+<div class="modal-backdrop" id="scanModal">
+  <div class="modal">
+    <div class="modal-title">Scanning Directory</div>
+    <div class="modal-desc">Analyzing file system and computing hashes in background…</div>
+
+    <div class="scan-progress-wrap">
+      <div class="scan-progress-label">
+        <span>Progress</span>
+        <span>73%</span>
+      </div>
+      <div class="scan-progress-track">
+        <div class="scan-progress-fill"></div>
+      </div>
+    </div>
+
+    <div class="scan-stats-mini">
+      <div class="scan-stat-mini">
+        <div class="scan-stat-mini-value">87,432</div>
+        <div class="scan-stat-mini-label">Files Scanned</div>
+      </div>
+      <div class="scan-stat-mini">
+        <div class="scan-stat-mini-value">5.01 GB</div>
+        <div class="scan-stat-mini-label">Processed</div>
+      </div>
+      <div class="scan-stat-mini">
+        <div class="scan-stat-mini-value">2.4s</div>
+        <div class="scan-stat-mini-label">Elapsed</div>
+      </div>
+    </div>
+
+    <div class="scan-current-path">Scanning: C:\Users\hostname\.vscode\extensions\ms-python.python-2023.14.0\python_files\tests\unittestadapter\</div>
+
+    <div style="display:flex;justify-content:flex-end;margin-top:var(--sp-5)">
+      <button class="btn btn-ghost" onclick="closeScanModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ====================================================
+     TOAST NOTIFICATIONS
+     ==================================================== -->
+<div class="toast-container">
+  <div class="toast success">
+    <svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg>
+    <div>
+      <div style="font-weight:500;font-size:12px">Scan Complete</div>
+      <div style="color:var(--text-muted);font-size:11px">120,532 files in 3.2 seconds</div>
+    </div>
+    <button class="row-action-btn" style="margin-left:auto;flex-shrink:0" onclick="this.parentElement.remove()">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div class="toast warning">
+    <svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    <div>
+      <div style="font-weight:500;font-size:12px">147 Duplicates Found</div>
+      <div style="color:var(--text-muted);font-size:11px">432 MB can be recovered</div>
+    </div>
+    <button class="row-action-btn" style="margin-left:auto;flex-shrink:0" onclick="this.parentElement.remove()">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- ====================================================
+     JAVASCRIPT
+     ==================================================== -->
+<script>
+// Theme toggle
+const themeToggle = document.getElementById('themeToggle');
+themeToggle.addEventListener('click', () => {
+  const html = document.documentElement;
+  const current = html.getAttribute('data-theme');
+  html.setAttribute('data-theme', current === 'dark' ? 'light' : 'dark');
+});
+
+// Tab switching
+function showTab(name, clickedItem) {
+  // Hide all tabs
+  document.querySelectorAll('.tab-view').forEach(t => t.classList.remove('active'));
+  // Show target tab
+  const target = document.getElementById('tab-' + name);
+  if (target) {
+    target.classList.add('active');
+    // Restart animations
+    target.querySelectorAll('.fade-in').forEach(el => {
+      el.style.animation = 'none';
+      el.offsetHeight; // trigger reflow
+      el.style.animation = '';
+    });
+  }
+  // Update nav
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (clickedItem) clickedItem.classList.add('active');
+}
+
+// Scan modal
+document.getElementById('scanBtn').addEventListener('click', () => {
+  document.getElementById('scanModal').classList.add('open');
+});
+
+function closeScanModal() {
+  document.getElementById('scanModal').classList.remove('open');
+}
+
+document.getElementById('scanModal').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) closeScanModal();
+});
+
+// Duplicate group toggle
+function toggleGroup(header) {
+  const group = header.parentElement;
+  const items = group.querySelectorAll('.duplicate-item');
+  const isCollapsed = header.dataset.collapsed === 'true';
+  const chevron = header.querySelector('svg');
+  
+  if (isCollapsed) {
+    items.forEach(i => i.style.display = '');
+    chevron.style.transform = 'rotate(0deg)';
+    header.dataset.collapsed = 'false';
+  } else {
+    items.forEach(i => i.style.display = 'none');
+    chevron.style.transform = 'rotate(-90deg)';
+    header.dataset.collapsed = 'true';
+  }
+}
+
+// Filter chips interactivity
+document.querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    const parent = chip.parentElement;
+    parent.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+  });
+});
+
+// View switcher
+document.querySelectorAll('.view-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    btn.parentElement.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  });
+});
+
+// Auto-dismiss toasts
+setTimeout(() => {
+  document.querySelectorAll('.toast').forEach((toast, i) => {
+    setTimeout(() => {
+      toast.style.animation = 'none';
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateX(100%)';
+      toast.style.transition = 'all 0.3s ease';
+      setTimeout(() => toast.remove(), 300);
+    }, 4000 + i * 1000);
+  });
+}, 100);
+</script>
+</body>
+</html>

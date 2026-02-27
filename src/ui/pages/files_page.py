@@ -43,11 +43,11 @@ class StatCard(QWidget):
         layout.addWidget(label_widget)
 
         # Value (large, cyan, monospace)
-        value_widget = QLabel(self.value)
+        self.value_label = QLabel(self.value)
         value_font = QFont(Typography.family_mono, Typography.size_title, QFont.Weight.Bold)
-        value_widget.setFont(value_font)
-        value_widget.setStyleSheet(f"color: {colors().accent_primary};")
-        layout.addWidget(value_widget)
+        self.value_label.setFont(value_font)
+        self.value_label.setStyleSheet(f"color: {colors().accent_primary};")
+        layout.addWidget(self.value_label)
 
         # Subtext (optional)
         if self.subtext:
@@ -66,6 +66,10 @@ class StatCard(QWidget):
             }}
         """)
 
+    def set_value(self, text: str) -> None:
+        """Update the value display."""
+        self.value_label.setText(text)
+
 
 class FilesPage(BasePage):
     """Main files page with stat cards, filters, and file table."""
@@ -82,14 +86,14 @@ class FilesPage(BasePage):
         stats_layout = QHBoxLayout()
         stats_layout.setSpacing(Spacing.sp_4)
 
-        stat_cards = [
+        self._stat_cards = [
             StatCard("Total Files", "12,547", "+245 today"),
             StatCard("Total Size", "487.3 GB", "↑ 12.4 GB"),
             StatCard("Directories", "1,284", ""),
             StatCard("Largest File", "2.1 GB", "video.mp4"),
         ]
 
-        for card in stat_cards:
+        for card in self._stat_cards:
             stats_layout.addWidget(card)
 
         self.content_layout.addLayout(stats_layout, 0)
@@ -182,3 +186,43 @@ class FilesPage(BasePage):
         table.resizeColumnsToContents()
 
         return table
+
+    def update_files(self, files: list, total_size: int) -> None:
+        """Update page with real file data from scan."""
+        from ..utils.file_utils import format_size
+
+        # Update stat cards
+        self._stat_cards[0].set_value(f"{len(files):,}")
+        self._stat_cards[1].set_value(format_size(total_size))
+
+        # Count unique directories
+        dirs = len({f.get("path", "").rsplit("/", 1)[0] for f in files if f.get("path")})
+        self._stat_cards[2].set_value(f"{dirs:,}")
+
+        # Find largest file
+        largest = max(files, key=lambda f: f.get("size", 0), default=None)
+        self._stat_cards[3].set_value(format_size(largest.get("size", 0)) if largest else "0 B")
+
+        # Update table with file data (first 500 rows for performance)
+        self._populate_table(files[:500])
+
+    def _populate_table(self, files: list) -> None:
+        """Populate file table with data."""
+        from datetime import datetime
+        from ..utils.file_utils import format_size
+
+        self.table.setRowCount(len(files))
+        for row, f in enumerate(files):
+            self.table.setItem(row, 0, QTableWidgetItem(f.get("name", "")))
+            self.table.setItem(row, 1, QTableWidgetItem(format_size(f.get("size", 0))))
+            self.table.setItem(row, 2, QTableWidgetItem(f.get("type", "")))
+
+            # Format modified date
+            mod = f.get("modified")
+            if isinstance(mod, datetime):
+                mod_str = mod.strftime("%Y-%m-%d")
+            else:
+                mod_str = str(mod) if mod else ""
+            self.table.setItem(row, 3, QTableWidgetItem(mod_str))
+
+            self.table.setItem(row, 4, QTableWidgetItem(f.get("path", "")))
