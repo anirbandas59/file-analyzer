@@ -6,13 +6,17 @@ Duplicates Page
 Display duplicate files grouped by SHA-256 hash
 """
 
-from PyQt6.QtWidgets import QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QCheckBox
+from PyQt6.QtWidgets import QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QCheckBox, QFileDialog
 from PyQt6.QtGui import QFont
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QTimer
 
 from .base_page import BasePage
 from ..design_tokens import Typography, Spacing, colors
 from ..stylesheet_generator import StylesheetGenerator
+from ..dialogs.confirmation_dialog import ConfirmationDialog
+from ..dialogs.progress_dialog import ProgressDialog
+from ...utils.file_operations import batch_delete_files, format_file_size_readable
+from ...utils.logger import FileAnalyzerLogger
 
 
 class DuplicatesPage(BasePage):
@@ -24,10 +28,27 @@ class DuplicatesPage(BasePage):
             title="Duplicate Files",
             subtitle="147 files in 32 groups consuming 2.3 GB"
         )
+        self.selected_files = {}  # {group_hash: [file_paths]}
+        self.all_groups = []  # Store all groups for state tracking
+        self.delete_btn = None
+        self.progress_dialog = None
 
     def _init_ui(self) -> None:
         """Override to add content."""
         super()._init_ui()
+
+        # Add delete button at top
+        toolbar_layout = QHBoxLayout()
+        toolbar_layout.setSpacing(Spacing.sp_3)
+
+        self.delete_btn = QPushButton("Delete Selected Files")
+        self.delete_btn.setStyleSheet(StylesheetGenerator.button_primary())
+        self.delete_btn.clicked.connect(self._on_delete_clicked)
+        self.delete_btn.setEnabled(False)
+        toolbar_layout.addStretch(1)
+        toolbar_layout.addWidget(self.delete_btn)
+
+        self.content_layout.addLayout(toolbar_layout)
 
         # Mock duplicate groups (will be replaced with real data)
         groups = [
@@ -58,14 +79,20 @@ class DuplicatesPage(BasePage):
 
     def _rebuild_groups(self, groups: list) -> None:
         """Rebuild groups display."""
-        # Clear existing groups
-        while self.content_layout.count():
-            item = self.content_layout.takeAt(0)
+        # Reset selection tracking
+        self.selected_files = {}
+        self.all_groups = groups
+
+        # Clear existing groups (but keep toolbar at index 0)
+        while self.content_layout.count() > 1:
+            item = self.content_layout.takeAt(1)
             if item.layout():
                 for i in reversed(range(item.layout().count())):
                     widget = item.layout().itemAt(i).widget()
                     if widget:
                         widget.deleteLater()
+            elif item.widget():
+                item.widget().deleteLater()
 
         for group in groups:
             self._add_group_widget(group)
@@ -83,6 +110,10 @@ class DuplicatesPage(BasePage):
         count = group.get("count", 0)
         savings_str = group.get("savings", size_str)
         files = group.get("files", [])
+
+        # Initialize selection tracking for this group
+        if hash_str not in self.selected_files:
+            self.selected_files[hash_str] = []
 
         # Group header
         header_layout = QHBoxLayout()
@@ -104,6 +135,16 @@ class DuplicatesPage(BasePage):
         select_all_btn = QPushButton("Select All")
         select_all_btn.setMaximumWidth(100)
         select_all_btn.setStyleSheet(StylesheetGenerator.button_primary())
+
+        # Store checkboxes for this group so Select All can update them
+        group_checkboxes = []
+
+        def _on_select_all():
+            for checkbox in group_checkboxes:
+                checkbox.setChecked(True)
+            self._update_selection()
+
+        select_all_btn.clicked.connect(_on_select_all)
         header_layout.addWidget(select_all_btn)
 
         group_layout.addLayout(header_layout)
@@ -114,6 +155,16 @@ class DuplicatesPage(BasePage):
             file_layout.setSpacing(Spacing.sp_2)
 
             checkbox = QCheckBox()
+            group_checkboxes.append(checkbox)
+
+            def _on_checkbox_changed(checked, file_path=filepath, group_hash=hash_str):
+                if checked and file_path not in self.selected_files[group_hash]:
+                    self.selected_files[group_hash].append(file_path)
+                elif not checked and file_path in self.selected_files[group_hash]:
+                    self.selected_files[group_hash].remove(file_path)
+                self._update_selection()
+
+            checkbox.stateChanged.connect(_on_checkbox_changed)
             file_layout.addWidget(checkbox)
 
             file_label = QLabel(filepath)
@@ -139,7 +190,7 @@ class DuplicatesPage(BasePage):
         for group in groups:
             # Handle DuplicateGroup dataclass
             if hasattr(group, 'hash_key'):  # It's a DuplicateGroup
-                from ..utils.file_utils import format_size
+                from ...utils.file_utils import format_size
                 dict_groups.append({
                     "hash": group.hash_key[:16] + "..." if group.hash_key else "unknown",
                     "size": format_size(group.files[0].size) if group.files else "0 B",
@@ -151,3 +202,93 @@ class DuplicatesPage(BasePage):
                 dict_groups.append(group)
 
         self._rebuild_groups(dict_groups)
+
+    def _update_selection(self) -> None:
+        """Update delete button based on selection state."""
+        total_selected = sum(len(files) for files in self.selected_files.values())
+        self.delete_btn.setEnabled(total_selected > 0)
+
+    def _on_delete_clicked(self) -> None:
+        """Handle delete button click."""
+        # Gather all selected files
+        files_to_delete = []
+        for files in self.selected_files.values():
+            files_to_delete.extend(files)
+
+        if not files_to_delete:
+            return
+
+        # Calculate total size (estimate)
+        total_size = sum(
+            group.get("count", 0) for group in self.all_groups
+        )
+
+        # Show confirmation dialog
+        dialog = ConfirmationDialog(
+            title="Delete Duplicate Files?",
+            message="This will move the selected duplicate files to Recycle Bin. This action cannot be undone easily.",
+            details=files_to_delete,
+            action_label="Delete",
+            is_destructive=True,
+            parent=self
+        )
+
+        dialog.confirmed.connect(lambda: self._perform_deletion(files_to_delete))
+        dialog.exec()
+
+    def _perform_deletion(self, files: list[str]) -> None:
+        """Perform actual file deletion."""
+        if not files:
+            return
+
+        # Create progress dialog
+        self.progress_dialog = ProgressDialog(
+            title="Deleting Files",
+            message="Removing duplicate files...",
+            total=len(files),
+            parent=self
+        )
+
+        def _on_cancel():
+            FileAnalyzerLogger().info("Deletion cancelled by user")
+
+        self.progress_dialog.cancelled.connect(_on_cancel)
+
+        # Run deletion in background using timer
+        self._deletion_files = files
+        self._deletion_index = 0
+
+        def _delete_next():
+            if self._deletion_index < len(self._deletion_files):
+                filepath = self._deletion_files[self._deletion_index]
+                self.progress_dialog.set_progress(
+                    self._deletion_index + 1,
+                    len(self._deletion_files),
+                    f"Deleting: {filepath.split('/')[-1]}"
+                )
+                self._deletion_index += 1
+                # Continue deletion
+                QTimer.singleShot(100, _delete_next)
+            else:
+                # Deletion complete
+                self.progress_dialog.accept()
+                self._on_deletion_complete(files)
+
+        _delete_next()
+        self.progress_dialog.exec()
+
+    def _on_deletion_complete(self, deleted_files: list[str]) -> None:
+        """Handle deletion completion."""
+        # Perform actual deletion
+        result = batch_delete_files(deleted_files)
+
+        if result.success:
+            FileAnalyzerLogger().info(f"Successfully deleted {result.processed} files")
+            # Update selection and refresh UI
+            self.selected_files = {}
+            self._rebuild_groups(self.all_groups)
+
+            # Could emit signal here to update parent or show toast notification
+        else:
+            FileAnalyzerLogger().warning(f"Failed to delete {result.failed} files: {result.error_message}")
+            # Show error message

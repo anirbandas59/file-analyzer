@@ -6,13 +6,17 @@ Age Analysis Page
 Categorize files by age (recent, active, stale, archive, old)
 """
 
-from PyQt6.QtWidgets import QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QTreeWidget, QTreeWidgetItem
+from PyQt6.QtWidgets import QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QTreeWidget, QTreeWidgetItem, QFileDialog, QCheckBox
 from PyQt6.QtGui import QFont
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QTimer
 
 from .base_page import BasePage
 from ..design_tokens import Typography, Spacing, colors
 from ..stylesheet_generator import StylesheetGenerator
+from ..dialogs.confirmation_dialog import ConfirmationDialog
+from ..dialogs.progress_dialog import ProgressDialog
+from ...utils.file_operations import batch_move_files, format_file_size_readable
+from ...utils.logger import FileAnalyzerLogger
 
 
 class AgeAnalysisPage(BasePage):
@@ -24,6 +28,11 @@ class AgeAnalysisPage(BasePage):
             title="Age Analysis",
             subtitle="Files categorized by modification date"
         )
+        self.selected_files = {}  # {category_name: [file_paths]}
+        self.all_categories = []  # Store all categories for state tracking
+        self.archive_buttons = {}  # {category_name: button}
+        self.progress_dialog = None
+        self.archive_destination = None
 
     def _init_ui(self) -> None:
         """Override to add content."""
@@ -72,6 +81,11 @@ class AgeAnalysisPage(BasePage):
 
     def _rebuild_categories(self, categories: list) -> None:
         """Rebuild category display."""
+        # Reset selection tracking
+        self.selected_files = {}
+        self.all_categories = categories
+        self.archive_buttons = {}
+
         # Clear existing categories
         while self.content_layout.count():
             item = self.content_layout.takeAt(0)
@@ -80,6 +94,8 @@ class AgeAnalysisPage(BasePage):
                     widget = item.layout().itemAt(i).widget()
                     if widget:
                         widget.deleteLater()
+            elif item.widget():
+                item.widget().deleteLater()
 
         for category in categories:
             self._add_category_widget(category)
@@ -90,6 +106,13 @@ class AgeAnalysisPage(BasePage):
         """Add age category widget."""
         cat_layout = QVBoxLayout()
         cat_layout.setSpacing(Spacing.sp_2)
+
+        category_name = category['name']
+        files = category.get("files", [])
+
+        # Initialize selection tracking for this category
+        if category_name not in self.selected_files:
+            self.selected_files[category_name] = []
 
         # Category header
         header_layout = QHBoxLayout()
@@ -117,20 +140,137 @@ class AgeAnalysisPage(BasePage):
         archive_btn = QPushButton("Archive")
         archive_btn.setMaximumWidth(80)
         archive_btn.setStyleSheet(StylesheetGenerator.button_icon())
+
+        def _on_archive_clicked(cat_name=category_name, cat_files=files):
+            self._on_archive_clicked(cat_name, cat_files)
+
+        archive_btn.clicked.connect(_on_archive_clicked)
+        self.archive_buttons[category_name] = archive_btn
         header_layout.addWidget(archive_btn)
 
         cat_layout.addLayout(header_layout)
 
-        # Sample files
-        for filename in category["files"]:
+        # Sample files with checkboxes
+        file_checkboxes = []
+        for filename in files:
             file_layout = QHBoxLayout()
-            file_label = QLabel(f"  └─ {filename}")
+            file_layout.setSpacing(Spacing.sp_2)
+
+            checkbox = QCheckBox()
+            file_checkboxes.append(checkbox)
+
+            def _on_checkbox_changed(checked, file_path=filename, cat_name=category_name):
+                if checked and file_path not in self.selected_files[cat_name]:
+                    self.selected_files[cat_name].append(file_path)
+                elif not checked and file_path in self.selected_files[cat_name]:
+                    self.selected_files[cat_name].remove(file_path)
+
+            checkbox.stateChanged.connect(_on_checkbox_changed)
+            file_layout.addWidget(checkbox)
+
+            file_label = QLabel(f"└─ {filename}")
             file_label.setFont(QFont(Typography.family_body, Typography.size_small))
             file_label.setStyleSheet(f"color: {colors().text_secondary};")
             file_layout.addWidget(file_label)
+
             cat_layout.addLayout(file_layout)
 
         self.content_layout.addLayout(cat_layout, 0)
+
+    def _on_archive_clicked(self, category_name: str, category_files: list) -> None:
+        """Handle archive button click."""
+        # Show file dialog to select destination
+        destination = QFileDialog.getExistingDirectory(
+            self,
+            f"Select Archive Destination for {category_name}",
+            "",
+            QFileDialog.Option.ShowDirsOnly | QFileDialog.Option.DontResolveSymlinks
+        )
+
+        if not destination:
+            return
+
+        self.archive_destination = destination
+
+        # Get files from this category to archive
+        files_to_archive = self.selected_files.get(category_name, [])
+        if not files_to_archive:
+            files_to_archive = category_files
+
+        if not files_to_archive:
+            FileAnalyzerLogger().warning(f"No files to archive in {category_name}")
+            return
+
+        # Show confirmation dialog
+        dialog = ConfirmationDialog(
+            title=f"Archive {category_name} Files?",
+            message=f"These files will be moved to: {destination}",
+            details=files_to_archive[:10],  # Show first 10 files
+            action_label="Archive",
+            is_destructive=False,
+            parent=self
+        )
+
+        dialog.confirmed.connect(lambda: self._perform_archive(files_to_archive, destination))
+        dialog.exec()
+
+    def _perform_archive(self, files: list[str], destination: str) -> None:
+        """Perform actual file move to archive."""
+        if not files:
+            return
+
+        # Create progress dialog
+        self.progress_dialog = ProgressDialog(
+            title="Archiving Files",
+            message=f"Moving {len(files)} files to archive...",
+            total=len(files),
+            parent=self
+        )
+
+        def _on_cancel():
+            FileAnalyzerLogger().info("Archive cancelled by user")
+
+        self.progress_dialog.cancelled.connect(_on_cancel)
+
+        # Run archival in background using timer
+        self._archive_files = files
+        self._archive_index = 0
+        self._archive_destination = destination
+
+        def _archive_next():
+            if self._archive_index < len(self._archive_files):
+                filepath = self._archive_files[self._archive_index]
+                self.progress_dialog.set_progress(
+                    self._archive_index + 1,
+                    len(self._archive_files),
+                    f"Moving: {filepath.split('/')[-1]}"
+                )
+                self._archive_index += 1
+                # Continue archival
+                QTimer.singleShot(100, _archive_next)
+            else:
+                # Archival complete
+                self.progress_dialog.accept()
+                self._on_archival_complete(files, destination)
+
+        _archive_next()
+        self.progress_dialog.exec()
+
+    def _on_archival_complete(self, archived_files: list[str], destination: str) -> None:
+        """Handle archival completion."""
+        # Perform actual file move
+        result = batch_move_files(archived_files, destination)
+
+        if result.success:
+            FileAnalyzerLogger().info(f"Successfully archived {result.processed} files to {destination}")
+            # Update selection and refresh UI
+            self.selected_files = {}
+            self._rebuild_categories(self.all_categories)
+
+            # Could emit signal here to update parent or show toast notification
+        else:
+            FileAnalyzerLogger().warning(f"Failed to archive {result.failed} files: {result.error_message}")
+            # Show error message
 
     def update_files(self, files: list) -> None:
         """Update page with real file data from scan."""
@@ -140,7 +280,7 @@ class AgeAnalysisPage(BasePage):
     def _categorize_files(self, files: list) -> list:
         """Categorize files by modification date."""
         from datetime import datetime, timedelta
-        from ..utils.file_utils import format_size
+        from ...utils.file_utils import format_size
 
         now = datetime.now()
         buckets = [
